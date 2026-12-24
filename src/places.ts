@@ -1,0 +1,41 @@
+import { e, k, l, p, r, s, star, type Mark } from './pen.ts';
+
+/** Backdrops have no ink lines, so everything with an outline can be slapped. The ground starts at y 0 and the sky is above it. */
+export type Place = { sky: string; ray: string; ground: string; line: string; flags: string[]; back: Mark[] };
+const car = (x: number, y: number, c: string, glass: string, z = 1): Mark[] => {
+  const q = (n: number[]) => n.map((v, i) => (i % 2 ? y + v * z : x + v * z));
+  return [s(c, ...q([-46, -4, -47, -20, -32, -25, -20, -42, 12, -42, 27, -25, 44, -20, 46, -4])), p(glass, ...q([-23, -26, -14, -37, -3, -37, -3, -26])), p(glass, ...q([2, -26, 2, -37, 10, -37, 19, -26])), e('#22223B', x - 26 * z, y - 3 * z, 9 * z), e('#22223B', x + 26 * z, y - 3 * z, 9 * z), e('#C8D0E0', x - 26 * z, y - 3 * z, 4 * z), e('#C8D0E0', x + 26 * z, y - 3 * z, 4 * z)];
+};
+const cloud = (x: number, y: number, c: string, z = 1): Mark[] => [e(c, x, y, 34 * z, 18 * z), e(c, x - 26 * z, y + 6 * z, 24 * z, 13 * z), e(c, x + 27 * z, y + 6 * z, 26 * z, 14 * z)];
+const stripes = (x: number, y: number, w: number, h: number, n: number, a: string, b: string): Mark[] => Array.from({ length: n }, (_, i) => p(i % 2 ? a : b, x + (w / n) * i, y, x + (w / n) * (i + 1), y, x + (w / n) * (i + 1), y + h * (i % 2 ? 1 : 0.8), x + (w / n) * i, y + h * (i % 2 ? 1 : 0.8)));
+const bays = (c: string): Mark[] => [-230, -115, 0, 115, 230].map((x) => p(c, x - 4, 26, x + 4, 26, x * 1.7 + 8, 330, x * 1.7 - 8, 330));
+const palm = (x: number, tall: number, c: string, leaf: string): Mark[] => [l(c, 11, x, 0, x + 6, -tall * 0.5, x - 2, -tall), ...[0, 1, 2, 3, 4].map((i) => { const a = Math.PI + (i * Math.PI) / 4, u = Math.cos(a), v = Math.sin(a); return s(leaf, x - 2, -tall, x + u * 28 - 2, -tall + v * 26 - 12, x + u * 56, -tall + v * 26 + 14, x + u * 24, -tall + v * 14 + 4); })];
+const spark = (x: number, y: number, z: number, c: string): Mark[] => Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return k(c, 4, x + Math.cos(a) * z * 0.35, y + Math.sin(a) * z * 0.35, x + Math.cos(a) * z * (i % 2 ? 1 : 0.75), y + Math.sin(a) * z * (i % 2 ? 1 : 0.75)); });
+const dots = (n: number, c: string, z = 2.4): Mark[] => Array.from({ length: n }, (_, i) => e(c, ((i * 137) % 480) - 240, -150 - ((i * 211) % 560), z * (1 + (i % 3) * 0.4)));
+
+export const PLACE: Place[] = [
+  { sky: '#19B5FF', ray: '#35C2FF', ground: '#5A6690', line: '#7986B3', flags: ['#FF3B30', '#FFFFFF', '#FFCC00', '#7ED957'], back: [
+    ...cloud(-130, -470, '#BFEBFF'), ...cloud(140, -390, '#BFEBFF', 0.8), r('#8FDCFF', -260, -126, 150, 126, 0), r('#A9E6FF', -96, -92, 192, 92, 0), ...stripes(-104, -100, 208, 30, 10, '#FFFFFF', '#FF8A80'), r('#8FDCFF', 118, -150, 160, 150, 0), r('#5CC8F5', -78, -58, 62, 40, 4), r('#5CC8F5', 16, -58, 62, 40, 4),
+    ...car(-172, 4, '#FF8A80', '#D8F5FF', 1.15), ...car(174, 4, '#FFE07A', '#D8F5FF', 1.15), ...bays('#7986B3') ] },
+  { sky: '#FF8A3D', ray: '#FF9B55', ground: '#C94A2B', line: '#E0643F', flags: ['#7ED957', '#FFFFFF', '#FF3B30', '#FFCC00'], back: [
+    e('#FFD25E', 118, -420, 62), p('#F2703A', -260, 0, -180, -150, -110, -70, -30, -170, 70, -60, 150, -140, 260, 0), r('#FFE3B0', -250, -118, 176, 118, 6), ...stripes(-256, -124, 188, 32, 8, '#7ED957', '#FFFFFF'), r('#8A3A22', -226, -78, 90, 42, 4), l('#F9A94E', 13, 122, -128, 92, -190, 150, -236, 208, -190, 178, -128),
+    s('#FFCF5C', 96, -168, 104, -206, 150, -228, 196, -206, 204, -168, 150, -160), s('#59C257', 96, -170, 118, -182, 140, -170, 164, -182, 186, -170, 204, -180, 200, -160, 98, -160), r('#C94A2B', 144, -160, 12, 160, 2), l('#4CA85A', 22, 226, 4, 226, -96), l('#4CA85A', 14, 226, -40, 200, -46, 200, -78), ...bays('#E0643F') ] },
+  { sky: '#7B5CFF', ray: '#8B6FFF', ground: '#13B8C4', line: '#4AD6DE', flags: ['#FF6FA8', '#FFFFFF', '#FFCC00', '#00E0FF'], back: [
+    r('#A994FF', -256, -186, 172, 186, 14), r('#4A2FC2', -232, -118, 124, 118, 10), ...[-218, -186, -154].flatMap((x, i) => [r(['#FF8FC0', '#7FF0FF', '#FFE07A'][i], x, -118, 26, 104, 10)]), r('#A994FF', 92, -150, 172, 150, 14), ...stripes(88, -156, 180, 30, 9, '#FF8FC0', '#FFFFFF'), ...car(176, 2, '#FFE07A', '#E6E0FF', 1.1),
+    ...[[-150, -250, 24], [-196, -300, 15], [-116, -318, 18], [160, -240, 20], [206, -302, 26], [120, -330, 12], [-60, -420, 16], [70, -470, 22]].flatMap(([x, y, z]) => [e('#C9BDFF', x, y, z), e('#7B5CFF', x, y, z * 0.76), e('#FFFFFF', x - z * 0.35, y - z * 0.35, z * 0.2)]), ...bays('#4AD6DE') ] },
+  { sky: '#FF7DB4', ray: '#FF90C0', ground: '#7C4DDB', line: '#9A72EA', flags: ['#FFFFFF', '#7FE3FF', '#FFCC00', '#FFFFFF'], back: [
+    ...cloud(140, -440, '#FFC4DD'), ...cloud(-130, -360, '#FFC4DD', 0.9), r('#FFB3D1', -260, -150, 520, 150, 0), r('#FF9CC4', -260, -164, 520, 26, 0), ...[-206, 192].flatMap((x, i) => [r('#FFFFFF', x - 58, -52, 122, 30, 12), r(['#7FE3FF', '#FFE07A'][i], x - 6, -58, 72, 38, 10), r('#C9558C', x - 64, -92, 13, 92, 5), r('#FFFFFF', x - 46, -68, 38, 20, 9), r('#C9558C', x + 60, -30, 10, 30, 3)]),
+    ...[[-60, -240, 20], [-30, -290, 27], [12, -350, 35]].map(([x, y, z]) => k('#FFD8E8', 9, x, y, x + z, y, x, y + z, x + z, y + z)), ...bays('#9A72EA') ] },
+  { sky: '#231F6B', ray: '#2D2880', ground: '#0F7A6C', line: '#1C9A88', flags: ['#FF3B30', '#FFFFFF', '#4D7BFF', '#FFFFFF'], back: [
+    ...dots(46, '#8F8AE0'), ...spark(-126, -430, 66, '#FF6F91'), ...spark(118, -360, 54, '#FFD84D'), ...spark(40, -540, 60, '#5CE1E6'), ...stripes(-256, -138, 190, 36, 8, '#FFFFFF', '#FF6F61'), r('#4A43A8', -244, -104, 166, 104, 2), r('#5D55C4', -252, -50, 182, 50, 4),
+    ...[120, 162, 204].flatMap((x, i) => [r(['#FF6F61', '#FFD84D', '#6FA0FF'][i], x - 12, -96 - i * 16, 24, 74, 3), p('#FFFFFF', x - 17, -95 - i * 16, x, -126 - i * 16, x + 17, -95 - i * 16), r('#5D55C4', x - 2, -24 - i * 16, 5, 26 + i * 16, 0)]), ...bays('#1C9A88') ] },
+  { sky: '#5B1280', ray: '#6B1D94', ground: '#B3167A', line: '#D63A9A', flags: ['#FFCC00', '#FF6FA8', '#00E0FF', '#FFCC00'], back: [
+    ...dots(30, '#A45BC9'), r('#8E2BB8', -256, -196, 116, 196, 8), r('#8E2BB8', 150, -236, 110, 236, 8), s('#C24BE0', -256, -196, -198, -262, -140, -196), ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => r(i % 2 ? '#FFD84D' : '#FF8FD0', -240 + (i % 3) * 32, -176 + Math.floor(i / 3) * 46, 20, 28, 3)), ...[0, 1, 2, 3, 4, 5].map((i) => r(i % 2 ? '#7FF0FF' : '#FFD84D', 168 + (i % 2) * 38, -214 + Math.floor(i / 2) * 52, 24, 32, 3)),
+    l('#FFD84D', 12, -110, -300, -40, -356, 60, -346), p('#FFD84D', 50, -376, 104, -340, 46, -316), ...[0, 1, 2, 3, 4].map((i) => e('#FFFFFF', -104 + i * 37, -304 - [0, 34, 48, 49, 43][i], 4)), p('#FF8FD0', ...star(-150, -420, 40, 18)), p('#7FF0FF', ...star(150, -470, 30, 13)), ...bays('#D63A9A') ] },
+  { sky: '#00BFA6', ray: '#14CCB4', ground: '#3F7D3A', line: '#58994F', flags: ['#FF6FA8', '#FFCC00', '#FFFFFF', '#FF7A1A'], back: [
+    e('#FFE98A', -126, -430, 54), r('#FFC9A3', -260, -128, 210, 128, 4), r('#FF8F7A', -266, -146, 222, 24, 4), ...[-240, -172, -104].flatMap((x, i) => [r(['#00A08B', '#FF6FA8', '#00A08B'][i], x, -84, 34, 84, 3), e('#FFE98A', x + 27, -40, 3)]), ...palm(132, 210, '#A5723E', '#5CCB5F'), ...palm(226, 270, '#A5723E', '#4CB85A'),
+    s('#5AA84F', 84, 0, 96, -30, 128, -40, 172, -34, 236, -36, 250, 0), s('#5AA84F', 60, -4, 78, -26, 112, -32, 112, 0), e('#FFE98A', 108, -40, 8), e('#22223B', 106, -40, 3.4), k('#FFFFFF', 5, 66, -8, 74, -14, 82, -8, 90, -14, 98, -8), ...bays('#58994F') ] },
+  { sky: '#191545', ray: '#211C57', ground: '#A9A4D6', line: '#908ABF', flags: ['#7FF0FF', '#FF8FD0', '#FFFFFF', '#FFD84D'], back: [
+    ...dots(60, '#C9C4FF', 2), e('#3FA9F5', 122, -430, 60), s('#7ED957', 86, -462, 122, -482, 134, -448, 108, -430, 82, -436), s('#7ED957', 128, -414, 166, -430, 168, -402, 138, -384), s('#8781C4', -260, 0, -210, -70, -130, -40, -60, -88, 40, -34, 130, -92, 260, 0),
+    r('#D8D4F5', -226, -84, 76, 52, 12), r('#FFD84D', -214, -74, 50, 30, 5), k('#D8D4F5', 7, -214, -34, -236, 2), k('#D8D4F5', 7, -162, -34, -140, 2), p('#FF8FD0', 176, -146, 232, -128, 176, -110), r('#FFFFFF', 172, -148, 6, 148, 2), ...[[-120, 60, 34], [90, 130, 46], [-190, 190, 40], [190, 70, 24], [10, 240, 38]].flatMap(([x, y, z]) => [e('#908ABF', x, y, z, z * 0.42), e('#7F79B0', x, y + 3, z * 0.8, z * 0.3)]) ] },
+];
