@@ -3,6 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, BackHandler, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Badges, Count, Near, Order, Stamp } from './src/Badges';
+import { noted, prizeOf } from './src/badges';
+import { claim, stepOf, type Badge } from './src/climb';
 import { emptyLane, holdsAt, isEmpty, LOOP, newDance, write } from './src/dance';
 import { dayOf, visit } from './src/days';
 import { buzz, NATIVE } from './src/feel';
@@ -20,7 +23,7 @@ import { TUNES } from './src/tracks';
 import { Bits, BLUE, Btn, Burst, Dot, Fat, Float, Icon, INK, LIME, Pop, RED, Sway, T, Tag, WHITE, YELL } from './src/ui';
 import { useTill } from './src/useTill';
 
-type Phase = 'load' | 'home' | 'sale' | 'end' | 'dances' | 'dance' | 'closet' | 'places' | 'shop';
+type Phase = 'load' | 'home' | 'sale' | 'end' | 'dances' | 'dance' | 'closet' | 'places' | 'badges' | 'shop';
 type Word = { id: number; text: string; x: number; y: number; size: number; color: string };
 const FONTS: Record<string, number> = Platform.OS === 'web' ? { Bungee_400Regular: require('@expo-google-fonts/bungee/400Regular/Bungee_400Regular.ttf') } : {};
 const n0 = (n: number) => n.toLocaleString('en-US');
@@ -32,11 +35,11 @@ export default function App() {
 function Game() {
   const [font] = useFonts(FONTS), win = useWindowDimensions(), edge = useSafeAreaInsets(), width = Math.min(win.width, 480), height = win.height, left = (win.width - width) / 2, top = edge.top, bottom = edge.bottom;
   const [phase, setPhase] = useState<Phase>('load'), at = useRef<Phase>('load'), from = useRef<Phase[]>([]), [, tick] = useState(0);
-  const [words, setWords] = useState<Word[]>([]), [paid, setPaid] = useState<(Paid & { points: number; most: number; job: string; got: number; need: number }) | null>(null), [won, setWon] = useState('');
+  const [words, setWords] = useState<Word[]>([]), [paid, setPaid] = useState<(Paid & { gift: number; points: number; most: number; job: string; got: number; need: number }) | null>(null), [won, setWon] = useState('');
   const [slot, setSlot] = useState(0), [show, setShow] = useState(false), showing = useRef(false), dance = useRef<Dance | null>(null), clock = useRef(0), owned = useRef(0);
   const scene = useMemo(newScene, []), larry = useMemo(newLarry, []), sale = useRef<Sale | null>(null), fingers = useRef(new Map<number, Hold>()).current;
   const freeze = useRef(0), ids = useRef(0), roll = useRef(new Animated.Value(0)).current, busy = useRef(false), paint = useRef(0), row = useRef(0), hint = useRef(new Animated.ValueXY({ x: -200, y: -200 })).current;
-  const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, (s) => (s.plays ? go('home') : begin()));
+  const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, () => go('home'));
   const till = useTill(ready, async (sku, asked) => {
     const next = grant(now.current, sku);
     if (next !== now.current) keep(next);
@@ -48,7 +51,7 @@ function Game() {
   const say = (text: string, x: number, y: number, size = 24, color = WHITE) => { const id = ++ids.current; setWords((w) => [...w.slice(-5), { id, text, x, y, size, color }]); setTimeout(() => setWords((w) => w.filter((v) => v.id !== id)), 850); };
 
   const d = dance.current;
-  const ground = phase === 'end' ? height - bottom - 318 : phase === 'sale' ? height - bottom - Math.max(64, (height - top - bottom - 600) * 0.45) : phase === 'dance' ? height - bottom - (show ? 70 : 214) : height - bottom - 252;
+  const ground = phase === 'end' ? height - bottom - (paid?.opened && paid.opened > 0 ? 402 : 380) : phase === 'sale' ? height - bottom - Math.max(64, (height - top - bottom - 600) * 0.45) : phase === 'dance' ? height - bottom - (show ? 70 : 214) : height - bottom - (save.plays ? 315 : 252);
   const roof = phase === 'end' ? 16 : phase === 'sale' ? 118 : phase === 'dance' ? (show ? 30 : 66) : 138;
   const k = width / 400, room = (ground - top - roof) / k, scale = phase === 'sale' ? Math.min(1, room / 345) : Math.min(phase === 'dance' && show ? 1.2 : 1, room / 318);
   if (ready) { scene.size(width, height, ground, scale, phase === 'load'); scene.build(phase === 'dance' && d ? d.place : save.place); scene.dress(save.face, save.hat, save.tube); }
@@ -71,10 +74,11 @@ function Game() {
   };
   const begin = () => { scene.clear(); sale.current = newSale(now.current.plays === 0); row.current = 0; from.current = []; setPaid(null); go('sale'); play('go'); };
   const start = () => { play('tap'); cut(begin); };
+  const take = (b: Badge<Save>) => { const was = now.current, s = claim(was, b); if (s === was) { play('wrong', 0.5); return; } keep({ ...s, coins: s.coins + prizeOf(stepOf(was, b).tier) }); play('buy'); buzz('good'); };
 
   const finish = (r: Sale) => {
-    const s = now.current, job = jobOf(s), out = sold(s, r, new Date());
-    fingers.clear(); freeze.current = 0; keep(out.save); setPaid({ ...out.paid, points: r.points, most: r.most, job: job.text, got: Math.min(job.need, job.of(r)), need: job.need });
+    const s = now.current, job = jobOf(s), out = sold(s, r, new Date()), extra = noted(out.save, r, new Date());
+    fingers.clear(); freeze.current = 0; keep(extra.save); setPaid({ ...out.paid, gift: extra.gift, points: r.points, most: r.most, job: job.text, got: Math.min(job.need, job.of(r)), need: job.need });
     at.current = 'end'; setPhase('end'); play(out.paid.done || out.paid.best || out.paid.stars ? 'win' : 'sale'); buzz('good'); scene.cheer(24);
     if (out.paid.done) setTimeout(() => play('done'), 700);
     setTimeout(() => play('coins'), 380);
@@ -189,9 +193,10 @@ function Game() {
               {save.nudge === 'new' && save.plays > 2 && (
                 <Pressable accessibilityRole="button" accessibilityLabel="Remind me about the daily double" onPress={() => { play('tap'); askNudges().then((ok) => keep({ ...now.current, nudge: ok ? 'on' : 'off' })).catch(() => keep({ ...now.current, nudge: 'off' })); }} style={{ position: 'absolute', right: 0, top: -62, width: 50, height: 50, borderRadius: 8, borderWidth: 4, borderColor: INK, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><Sway by={9} ms={200}><Icon is="bell" size={30} /></Sway></Pressable>
               )}
+              {save.plays > 0 && <Order save={save} day={dayOf(new Date())} />}
               <View style={{ height: 42, borderRadius: 6, borderWidth: 4, borderColor: INK, backgroundColor: WHITE, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 8 }}><View style={{ backgroundColor: LIME, borderRadius: 4, paddingHorizontal: 6 }}><T size={13}>{`JOB ${save.job + 1}`}</T></View><T size={14} style={{ flex: 1, textAlign: 'left' }}>{job.text}</T><T size={14}>{`+${job.pay}`}</T><Icon is="coin" size={20} /></View>
               <Sway by={0.8} ms={380}><Btn label="Start the sale" h={78} color={RED} style={{ marginRight: 6 }} onPress={start}><Fat size={37}>START SALE</Fat></Btn>{fresh && <View pointerEvents="none" style={{ position: 'absolute', right: -8, top: -26, transform: [{ rotate: '12deg' }] }}><Burst size={70} color={YELL}><T size={22}>X2</T><T size={9}>TODAY</T></Burst></View>}</Sway>
-              <View style={{ flexDirection: 'row', gap: 12, marginRight: 6 }}>{([['dances', 'dance', 'Dance'], ['closet', 'closet', 'Closet'], ['places', 'places', 'Places'], ['shop', 'shop', 'Shop']] as const).map(([p, icon, name], i) => <Btn key={p} label={name} h={64} color={[YELL, WHITE, WHITE, WHITE][i]} style={{ flex: 1 }} onPress={() => open(p)}><View style={{ alignItems: 'center' }}><Icon is={icon} size={30} /><T size={12}>{name}</T></View></Btn>)}</View>
+              <View style={{ flexDirection: 'row', gap: 12, marginRight: 6 }}>{([['dances', 'dance', 'Dance'], ['closet', 'closet', 'Closet'], ['places', 'places', 'Places'], ['badges', 'badges', 'Badges'], ['shop', 'shop', 'Shop']] as const).map(([p, icon, name], i) => <Btn key={p} label={name} h={64} color={i ? WHITE : YELL} style={{ flex: 1 }} onPress={() => open(p)}><View style={{ alignItems: 'center' }}><Icon is={icon} size={30} /><T size={11}>{name}</T></View>{p === 'badges' && <Count save={save} />}</Btn>)}</View>
             </View>
           </View>
         )}
@@ -239,6 +244,8 @@ function Game() {
               <T size={13} style={{ textAlign: 'left' }}>{paid.stars < 3 && STARS[paid.stars] - paid.points < 1500 ? `${n0(STARS[paid.stars] - paid.points)} short of ${paid.stars + 1} star${paid.stars ? 's' : ''}` : !paid.best && (save.best[save.place] ?? 0) > paid.points ? `${n0(save.best[save.place] - paid.points)} short of your record` : `Best price: ${paid.most}X`}</T>
               <View style={{ height: 34, borderRadius: 6, borderWidth: 4, borderColor: INK, backgroundColor: '#E6ECF5', overflow: 'hidden', justifyContent: 'center' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(paid.got / paid.need) * 100}%`, backgroundColor: paid.done ? LIME : YELL }} /><T size={13} style={{ marginHorizontal: 6 }}>{paid.done ? `Job done: ${paid.job}` : `${paid.job}  ${n0(paid.got)}/${n0(paid.need)}`}</T></View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Icon is="coin" size={32} /><T size={29} color="#C4210F">{`+${paid.coins}`}</T>{paid.today && <T size={13}>double today</T>}</View>
+              <Stamp save={save} day={dayOf(new Date())} gift={paid.gift} />
+              <Near save={save} onPress={() => open('badges')} />
               {paid.opened >= 0 && <T size={14} color="#0A6A9C">{`New place: ${LOTS[paid.opened].name}`}</T>}
             </View></Pop>
             <View style={{ flexDirection: 'row', gap: 14, marginRight: 6 }}>
@@ -248,6 +255,7 @@ function Game() {
           </View>
         )}
         {phase === 'dances' && <Page title="DANCES" color="#B69CFF" {...box} onClose={close}><Dances save={save} width={width} onOpen={(i) => { if (busy.current) return; play('tap'); from.current.push('dances'); cut(() => tape(i)); }} /></Page>}
+        {phase === 'badges' && <Page title="BADGES" color="#FF8FB8" right={coins} {...box} onClose={close}><Badges save={save} onTake={take} /></Page>}
         {phase === 'closet' && <Page title="CLOSET" color={BLUE} right={coins} {...box} onClose={close}><Closet save={save} width={width} onShop={() => open('shop')} onPoor={() => { play('wrong', 0.6); buzz('light'); }} onWear={(q, id) => { const had = now.current.coins, next = wear(now.current, q, id); if (!next) return; keep(next); play(next.coins < had ? 'buy' : 'grab'); buzz(next.coins < had ? 'good' : 'light'); }} /></Page>}
         {phase === 'places' && <Page title="PLACES" color={LIME} {...box} onClose={close}><Places save={save} width={width} height={height - top - bottom - 108} onShop={() => open('shop')} onPick={(i) => { keep({ ...now.current, place: i }); close(); }} /></Page>}
         {phase === 'shop' && <Page title="SHOP" color="#8FDCFF" {...box} onClose={close}><Shop save={save} till={till} /></Page>}

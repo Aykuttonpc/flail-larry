@@ -1,3 +1,4 @@
+import { freshCounts, nag } from './badges.ts';
 import { dayOf, noStreak, visit, type Streak } from './days.ts';
 import { FACES, HATS, partOf, TUBES, type Slot } from './parts.ts';
 import { starsOf, type Sale } from './sale.ts';
@@ -9,9 +10,9 @@ export type Dance = { beat: number; place: number; lanes: [number[], number[], n
 export type Save = {
   coins: number; job: number; plays: number; best: Record<number, number>; place: number; face: string; hat: string; tube: string; owned: string[]; packs: Pack[];
   dances: (Dance | null)[]; nudge: 'new' | 'on' | 'off'; streak: Streak; sold: number;
-};
+} & ReturnType<typeof freshCounts>;
 export const SLOTS = 12;
-export const newSave = (): Save => ({ coins: 0, job: 0, plays: 0, best: {}, place: 0, face: FACES[0].id, hat: HATS[0].id, tube: TUBES[0].id, owned: [], packs: [], dances: Array(SLOTS).fill(null), nudge: 'new', streak: noStreak(), sold: 0 });
+export const newSave = (): Save => ({ coins: 0, job: 0, plays: 0, best: {}, place: 0, face: FACES[0].id, hat: HATS[0].id, tube: TUBES[0].id, owned: [], packs: [], dances: Array(SLOTS).fill(null), nudge: 'new', streak: noStreak(), sold: 0, ...freshCounts() });
 export function readSave(text: string | null): Save {
   const s = newSave();
   try { const old = text ? JSON.parse(text) : null; if (old && typeof old === 'object') { Object.assign(s, old); s.dances = Array.from({ length: SLOTS }, (_, i) => old.dances?.[i] ?? null); s.packs = PACKS.filter((p) => old.packs?.includes(p)); } } catch {}
@@ -58,7 +59,8 @@ export function sold(s: Save, r: Sale, now: Date): { save: Save; paid: Paid } {
 export function plan(s: Save, now: Date) {
   if (s.nudge !== 'on') return [];
   const at = (days: number) => { const d = new Date(now); d.setDate(d.getDate() + days); d.setHours(18, 20, 0, 0); return d; };
-  return [
+  const list = [
     { at: at(1), title: 'Larry is half full', body: 'The first sale of the day pays double.' }, { at: at(3), title: 'It is very quiet at the lot', body: 'Someone walked by with a hat. An unslapped hat.' }, { at: at(7), title: 'Larry has been waving for a week', body: 'He thinks you are coming back.' },
   ];
+  return list.map((n, i) => { const own = nag(s, [1, 3, 7][i], n.at); return own ? { ...n, title: own[0], body: own[1] } : n; });
 }
