@@ -22,8 +22,10 @@ import { play, playStep, setTune, tuneAt } from './src/sound';
 import { Offer } from './src/Offer';
 import { StageView } from './src/stage';
 import { TUNES } from './src/tracks';
-import { Bits, BLUE, Btn, Burst, Dot, Fat, Float, Icon, INK, LIME, Pop, RED, Sway, T, Tag, WHITE, YELL } from './src/ui';
+import { Bits, BLUE, Btn, Burst, Dot, Fat, Float, Icon, INK, LIME, Pop, RED, Sway, T, Tag, WHITE, YELL, FONT } from './src/ui';
 import { useTill } from './src/useTill';
+import { brag, More, ShareMark } from './src/More';
+import { goodMoment } from './src/review';
 
 type Phase = 'load' | 'home' | 'sale' | 'end' | 'dances' | 'dance' | 'closet' | 'places' | 'badges' | 'shop';
 type Word = { id: number; text: string; x: number; y: number; size: number; color: string };
@@ -87,6 +89,7 @@ function Game() {
     at.current = 'end'; setPhase('end'); play(out.paid.done || out.paid.best || out.paid.stars ? 'win' : 'sale'); buzz('good'); scene.cheer(24);
     if (out.paid.done) setTimeout(() => play('done'), 700);
     setTimeout(() => play('coins'), 380);
+    if (out.paid.done || out.paid.stars) goodMoment(() => at.current === 'end' && sale.current === r);
   };
 
   // --- Dancing: the fingers are written down while the tune goes round, and played back when they are gone.
@@ -192,7 +195,7 @@ function Game() {
         {phase === 'home' && (
           <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { paddingTop: top + 8, paddingBottom: bottom + 16, paddingHorizontal: 14, justifyContent: 'space-between' }]}>
             <View pointerEvents="box-none">
-              <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Dot is={sound ? 'sound' : 'mute'} label="Sound" onPress={flipSound} />{coins}</View>
+              <View pointerEvents="box-none" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><View style={{ flexDirection: 'row', gap: 8 }}><Dot is={sound ? 'sound' : 'mute'} label="Sound" onPress={flipSound} /><More font={{ fontFamily: FONT }} look={{ width: 44, height: 44, borderRadius: 8, borderWidth: 4, borderColor: INK, backgroundColor: RED }} onTap={() => play('tap')} /></View>{coins}</View>
               <View pointerEvents="none" style={{ alignItems: 'center', marginTop: -8 }}><Pop tilt={-4}><Fat size={47} color={YELL}>FLAIL</Fat></Pop><Pop tilt={3} wait={90} style={{ marginTop: -20 }}><Fat size={47} color={RED}>LARRY</Fat></Pop></View>
             </View>
             <View pointerEvents="box-none" style={{ gap: 15 }}>
@@ -256,6 +259,7 @@ function Game() {
             </View></Pop>
             <View style={{ flexDirection: 'row', gap: 14, marginRight: 6 }}>
               <Btn label="Home" h={64} color={WHITE} style={{ flex: 1 }} onPress={close}><T size={22}>HOME</T></Btn>
+              <Btn label="Share" h={64} color={YELL} style={{ width: 64 }} onPress={() => { play('tap'); brag(`🕺 My Larry flailed for ${n0(paid.points)} points in Flail Larry. Beat that.`); }}><ShareMark /></Btn>
               <Btn label="Again" h={64} color={RED} style={{ flex: 1.6 }} onPress={start}><T size={29} color={WHITE}>AGAIN</T></Btn>
             </View>
           </View>
