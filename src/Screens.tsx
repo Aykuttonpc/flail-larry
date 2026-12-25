@@ -83,6 +83,7 @@ const PICS: Record<string, ReactNode> = {
 };
 export function Shop({ save, till }: { save: Save; till: Till }) {
   useEffect(() => { till.look(); }, []);
+  const off = till.off(GOODS[0], GOODS.slice(1).filter((g) => !hasGood(save, g)));
   const links: [string, () => void][] = [[till.busy === 'restore' ? 'Restoring...' : 'Restore purchases', till.bringBack], ['Privacy', () => { Linking.openURL(`${SITE}privacy.html`).catch(() => {}); }], ['Support', () => { Linking.openURL(SITE).catch(() => {}); }]];
   return (
     <View style={{ flex: 1, justifyContent: 'space-evenly' }}>
@@ -92,7 +93,7 @@ export function Shop({ save, till }: { save: Save; till: Till }) {
           <View style={{ flex: 1 }}><T size={18}>{g.name}</T><T size={11} style={{ marginBottom: 5 }}>{g.line}</T>
             {hasGood(save, g) ? <T size={15} color="#17692F" style={{ marginTop: 6 }}>Yours forever</T> : <Btn label={till.busy === g.sku ? '...' : till.price(g.sku, g.usd)} color={RED} text={WHITE} size={18} h={38} style={{ marginRight: 8 }} off={!!till.busy} onPress={() => till.pay(g.sku)} />}
           </View>
-          {i === 0 && !hasGood(save, g) && <View style={{ position: 'absolute', left: -8, top: -14, transform: [{ rotate: '-14deg' }] }}><Burst size={58}><T size={11} color={WHITE}>BEST</T></Burst></View>}
+          {i === 0 && off > 0 && !hasGood(save, g) && <View style={{ position: 'absolute', left: -8, top: -14, transform: [{ rotate: '-14deg' }] }}><Burst size={64}><T size={9} color={WHITE}>SAVE</T><T size={14} color={WHITE}>{`${off}%`}</T></Burst></View>}
         </View></Pop>
       ))}
       <T size={12}>One payment. No ads, no subscription.</T>

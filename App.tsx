@@ -9,7 +9,8 @@ import { claim, stepOf, type Badge } from './src/climb';
 import { emptyLane, holdsAt, isEmpty, LOOP, newDance, write } from './src/dance';
 import { dayOf, visit } from './src/days';
 import { buzz, NATIVE } from './src/feel';
-import { GOODS, grant } from './src/goods';
+import { freeTry } from './src/deal';
+import { GOODS, grant, hasGood, lend, untried } from './src/goods';
 import { useKeep } from './src/keep';
 import { grab, move, newLarry, PARTS, tip, type Hold, type Part } from './src/larry';
 import { askNudges, setNudges } from './src/remind';
@@ -18,6 +19,7 @@ import { BEATS, hasBeat, hasLot, jobOf, LOTS, newSave, plan, readSave, sold, wea
 import { newScene } from './src/scene';
 import { Closet, Dances, Page, Places, Shop } from './src/Screens';
 import { play, playStep, setTune, tuneAt } from './src/sound';
+import { Offer } from './src/Offer';
 import { StageView } from './src/stage';
 import { TUNES } from './src/tracks';
 import { Bits, BLUE, Btn, Burst, Dot, Fat, Float, Icon, INK, LIME, Pop, RED, Sway, T, Tag, WHITE, YELL } from './src/ui';
@@ -42,11 +44,12 @@ function Game() {
   const { save, now, keep, sure, ready, sound, flipSound } = useKeep<Save>(newSave, readSave, () => go('home'));
   const till = useTill(ready, async (sku, asked) => {
     const next = grant(now.current, sku);
-    if (next !== now.current) keep(next);
+    if (next !== now.current) keep(asked ? lend(next, sku) : next);
     await sure();
     if (asked) { play('buy'); buzz('good'); setWon(GOODS.find((g) => g.sku === sku)?.name ?? ''); }
   });
-  const go = (p: Phase) => { at.current = p; fingers.clear(); setPhase(p); };
+  const lent = useRef<string | null>(null);
+  const go = (p: Phase) => { at.current = p; if (p === 'home') lent.current = null; fingers.clear(); setPhase(p); };
   const redraw = () => tick((n) => n + 1);
   const say = (text: string, x: number, y: number, size = 24, color = WHITE) => { const id = ++ids.current; setWords((w) => [...w.slice(-5), { id, text, x, y, size, color }]); setTimeout(() => setWords((w) => w.filter((v) => v.id !== id)), 850); };
 
@@ -54,7 +57,8 @@ function Game() {
   const ground = phase === 'end' ? height - bottom - (paid?.opened && paid.opened > 0 ? 402 : 380) : phase === 'sale' ? height - bottom - Math.max(64, (height - top - bottom - 600) * 0.45) : phase === 'dance' ? height - bottom - (show ? 70 : 214) : height - bottom - (save.plays ? 315 : 252);
   const roof = phase === 'end' ? 16 : phase === 'sale' ? 118 : phase === 'dance' ? (show ? 30 : 66) : 138;
   const k = width / 400, room = (ground - top - roof) / k, scale = phase === 'sale' ? Math.min(1, room / 345) : Math.min(phase === 'dance' && show ? 1.2 : 1, room / 318);
-  if (ready) { scene.size(width, height, ground, scale, phase === 'load'); scene.build(phase === 'dance' && d ? d.place : save.place); scene.dress(save.face, save.hat, save.tube); }
+  const shown = lent.current && (phase === 'sale' || phase === 'end') ? lend(save, lent.current) : save;
+  if (ready) { scene.size(width, height, ground, scale, phase === 'load'); scene.build(phase === 'dance' && d ? d.place : shown.place); scene.dress(shown.face, shown.hat, shown.tube); }
 
   /** Striped awnings pull shut across the screen and open again. */
   const cut = (run: () => void) => {
@@ -72,12 +76,13 @@ function Game() {
     const to = played ? 'home' : from.current.pop() ?? 'home';
     cut(() => { if (played) { sale.current = null; scene.clear(); } if (was === 'dance') { dance.current = null; setTune(); } go(to); });
   };
-  const begin = () => { scene.clear(); sale.current = newSale(now.current.plays === 0); row.current = 0; from.current = []; setPaid(null); go('sale'); play('go'); };
-  const start = () => { play('tap'); cut(begin); };
+  const begin = (sku: string | null) => { if (sku) keep({ ...now.current, tried: [...now.current.tried, sku] }); lent.current = sku; scene.clear(); sale.current = newSale(now.current.plays === 0); row.current = 0; from.current = []; setPaid(null); go('sale'); play('go'); };
+  const start = () => { play('tap'); cut(() => begin(null)); };
+  const tryOut = (sku: string) => { play('win'); cut(() => begin(sku)); };
   const take = (b: Badge<Save>) => { const was = now.current, s = claim(was, b); if (s === was) { play('wrong', 0.5); return; } keep({ ...s, coins: s.coins + prizeOf(stepOf(was, b).tier) }); play('buy'); buzz('good'); };
 
   const finish = (r: Sale) => {
-    const s = now.current, job = jobOf(s), out = sold(s, r, new Date()), extra = noted(out.save, r, new Date());
+    const s = now.current, job = jobOf(s), place = lent.current ? lend(s, lent.current).place : s.place, out = sold({ ...s, place }, r, new Date()), extra = noted({ ...out.save, place: s.place }, r, new Date());
     fingers.clear(); freeze.current = 0; keep(extra.save); setPaid({ ...out.paid, gift: extra.gift, points: r.points, most: r.most, job: job.text, got: Math.min(job.need, job.of(r)), need: job.need });
     at.current = 'end'; setPhase('end'); play(out.paid.done || out.paid.best || out.paid.stars ? 'win' : 'sale'); buzz('good'); scene.cheer(24);
     if (out.paid.done) setTimeout(() => play('done'), 700);
@@ -178,6 +183,7 @@ function Game() {
 
   const box = { top, bottom }, r = sale.current, job = jobOf(save), fresh = visit(save.streak, dayOf(new Date())) !== save.streak, coins = <Tag><Icon is="coin" size={20} /><T size={16}>{n0(save.coins)}</T></Tag>;
   const sec = r ? Math.max(0, Math.ceil(LONG - r.t)) : 0, locked = !!d && !hasBeat(save, d.beat);
+  const kept = lent.current, deal = phase !== 'end' ? undefined : GOODS.find((g) => g.sku === (kept && !hasGood(save, g) ? kept : kept ? '' : freeTry(save.plays, untried(save))));
   return (
     <View style={{ flex: 1, backgroundColor: INK, alignItems: 'center' }}>
       <View style={{ width, flex: 1, overflow: 'hidden' }}>
@@ -241,11 +247,11 @@ function Game() {
             <Pop style={{ width: '100%' }}><View style={{ borderRadius: 8, borderWidth: 4, borderColor: INK, backgroundColor: WHITE, paddingHorizontal: 12, paddingBottom: 12, marginBottom: 14, gap: 5 }}>
               <View style={{ alignItems: 'center', marginTop: -36, height: 66 }}><Pop tilt={-3} wait={60}><Fat size={paid.best ? 36 : 44} color={YELL}>{paid.best ? 'NEW RECORD!' : 'SOLD OUT!'}</Fat></Pop></View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -4 }}><T size={33}>{n0(paid.points)}</T><View accessible accessibilityLabel={`${paid.stars} of 3 stars`} style={{ flexDirection: 'row' }}>{STARS.map((_, i) => <Pop key={i} wait={300 + i * 130}><Icon is={i < paid.stars ? 'star' : 'nostar'} size={38} /></Pop>)}</View></View>
-              <T size={13} style={{ textAlign: 'left' }}>{paid.stars < 3 && STARS[paid.stars] - paid.points < 1500 ? `${n0(STARS[paid.stars] - paid.points)} short of ${paid.stars + 1} star${paid.stars ? 's' : ''}` : !paid.best && (save.best[save.place] ?? 0) > paid.points ? `${n0(save.best[save.place] - paid.points)} short of your record` : `Best price: ${paid.most}X`}</T>
+              <T size={13} style={{ textAlign: 'left' }}>{paid.stars < 3 && STARS[paid.stars] - paid.points < 1500 ? `${n0(STARS[paid.stars] - paid.points)} short of ${paid.stars + 1} star${paid.stars ? 's' : ''}` : !paid.best && (save.best[shown.place] ?? 0) > paid.points ? `${n0(save.best[shown.place] - paid.points)} short of your record` : `Best price: ${paid.most}X`}</T>
               <View style={{ height: 34, borderRadius: 6, borderWidth: 4, borderColor: INK, backgroundColor: '#E6ECF5', overflow: 'hidden', justifyContent: 'center' }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(paid.got / paid.need) * 100}%`, backgroundColor: paid.done ? LIME : YELL }} /><T size={13} style={{ marginHorizontal: 6 }}>{paid.done ? `Job done: ${paid.job}` : `${paid.job}  ${n0(paid.got)}/${n0(paid.need)}`}</T></View>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}><Icon is="coin" size={32} /><T size={29} color="#C4210F">{`+${paid.coins}`}</T>{paid.today && <T size={13}>double today</T>}</View>
               <Stamp save={save} day={dayOf(new Date())} gift={paid.gift} />
-              <Near save={save} onPress={() => open('badges')} />
+              {deal ? <Offer good={deal} keep={!!kept} till={till} onTry={() => tryOut(deal.sku)} /> : <Near save={save} onPress={() => open('badges')} />}
               {paid.opened >= 0 && <T size={14} color="#0A6A9C">{`New place: ${LOTS[paid.opened].name}`}</T>}
             </View></Pop>
             <View style={{ flexDirection: 'row', gap: 14, marginRight: 6 }}>

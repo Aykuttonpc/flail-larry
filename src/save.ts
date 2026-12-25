@@ -8,11 +8,11 @@ export const PACKS: Pack[] = ['closet', 'trip', 'beats'];
 /** One finger path for the head and one for each hand: x and y, 15 times a second, OFF where nothing was held. */
 export type Dance = { beat: number; place: number; lanes: [number[], number[], number[]] };
 export type Save = {
-  coins: number; job: number; plays: number; best: Record<number, number>; place: number; face: string; hat: string; tube: string; owned: string[]; packs: Pack[];
+  coins: number; job: number; plays: number; best: Record<number, number>; place: number; face: string; hat: string; tube: string; owned: string[]; packs: Pack[]; tried: string[];
   dances: (Dance | null)[]; nudge: 'new' | 'on' | 'off'; streak: Streak; sold: number;
 } & ReturnType<typeof freshCounts>;
 export const SLOTS = 12;
-export const newSave = (): Save => ({ coins: 0, job: 0, plays: 0, best: {}, place: 0, face: FACES[0].id, hat: HATS[0].id, tube: TUBES[0].id, owned: [], packs: [], dances: Array(SLOTS).fill(null), nudge: 'new', streak: noStreak(), sold: 0, ...freshCounts() });
+export const newSave = (): Save => ({ coins: 0, job: 0, plays: 0, best: {}, place: 0, face: FACES[0].id, hat: HATS[0].id, tube: TUBES[0].id, owned: [], packs: [], tried: [], dances: Array(SLOTS).fill(null), nudge: 'new', streak: noStreak(), sold: 0, ...freshCounts() });
 export function readSave(text: string | null): Save {
   const s = newSave();
   try { const old = text ? JSON.parse(text) : null; if (old && typeof old === 'object') { Object.assign(s, old); s.dances = Array.from({ length: SLOTS }, (_, i) => old.dances?.[i] ?? null); s.packs = PACKS.filter((p) => old.packs?.includes(p)); } } catch {}
